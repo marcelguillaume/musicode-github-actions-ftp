@@ -42,9 +42,9 @@ jobs:
           password: ${{ secrets.FTP_PASSWORD }}
           protocol: ftps
           port: 21
-          # Tout le dépôt est publié dans le dossier public/ du serveur (racine du site).
+          # Tout le dépôt est publié à la racine du compte FTP, qui est la racine du site.
           local-dir: ./
-          server-dir: ./public/
+          server-dir: ./
           # Le .env est déjà sur le serveur : on ne l'envoie et ne l'écrase jamais.
           exclude: |
             **/.git*
