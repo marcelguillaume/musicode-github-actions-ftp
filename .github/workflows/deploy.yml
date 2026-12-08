@@ -13,7 +13,7 @@ concurrency:
 
 jobs:
   deploy:
-    name: Build et envoi FTPS
+    name: Vérification et envoi FTPS
     runs-on: ubuntu-latest
     environment: production
 
@@ -21,19 +21,15 @@ jobs:
       - name: Récupérer le code
         uses: actions/checkout@v4
 
-      - name: Installer PHP 8.5 et Composer
+      - name: Installer PHP 8.5
         uses: shivammathur/setup-php@v2
         with:
           php-version: "8.5"
-          tools: composer:v2
 
       - name: Vérifier la syntaxe PHP
-        run: find app public -name '*.php' -print0 | xargs -0 -n1 php -l > /dev/null
+        run: find public -name '*.php' -print0 | xargs -0 -n1 php -l > /dev/null
 
-      - name: Installer les dépendances (sans dev)
-        run: composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader
-
-      - name: Envoyer les fichiers par FTPS
+      - name: Envoyer le dossier public par FTPS
         uses: SamKirkland/FTP-Deploy-Action@v4.3.5
         with:
           server: ${{ secrets.FTP_SERVER }}
@@ -41,17 +37,12 @@ jobs:
           password: ${{ secrets.FTP_PASSWORD }}
           protocol: ftps
           port: 21
-          # Racine du compte FTP : le site est servi depuis ./public
-          server-dir: ./
+          # Le contenu de public/ du dépôt est publié à la racine du site (dossier public/ du serveur).
+          local-dir: ./public/
+          server-dir: ./public/
           # Le .env de production est déjà sur le serveur : on ne l'écrase jamais.
           exclude: |
             **/.git*
             **/.git*/**
-            .github/**
-            .env
-            .env.*
-            docker/**
-            Dockerfile
-            docker-compose.yml
-            .dockerignore
-            README.md
+            **/.env
+            **/.env.*
