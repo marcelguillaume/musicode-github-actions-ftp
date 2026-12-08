@@ -21,15 +21,20 @@ jobs:
       - name: Récupérer le code
         uses: actions/checkout@v4
 
-      - name: Installer PHP 8.5
+      - name: Installer PHP 8.5 et Composer
         uses: shivammathur/setup-php@v2
         with:
           php-version: "8.5"
+          tools: composer:v2
 
       - name: Vérifier la syntaxe PHP
-        run: find public -name '*.php' -print0 | xargs -0 -n1 php -l > /dev/null
+        run: find . -name '*.php' -not -path './vendor/*' -print0 | xargs -0 -r -n1 php -l > /dev/null
 
-      - name: Envoyer le dossier public par FTPS
+      - name: Installer les dépendances Composer (si composer.json existe)
+        if: hashFiles('composer.json') != ''
+        run: composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader
+
+      - name: Envoyer le site par FTPS
         uses: SamKirkland/FTP-Deploy-Action@v4.3.5
         with:
           server: ${{ secrets.FTP_SERVER }}
@@ -37,12 +42,15 @@ jobs:
           password: ${{ secrets.FTP_PASSWORD }}
           protocol: ftps
           port: 21
-          # Le contenu de public/ du dépôt est publié à la racine du site (dossier public/ du serveur).
-          local-dir: ./public/
+          # Tout le dépôt est publié dans le dossier public/ du serveur (racine du site).
+          local-dir: ./
           server-dir: ./public/
-          # Le .env de production est déjà sur le serveur : on ne l'écrase jamais.
+          # Le .env est déjà sur le serveur : on ne l'envoie et ne l'écrase jamais.
           exclude: |
             **/.git*
             **/.git*/**
+            .github/**
             **/.env
             **/.env.*
+            **/.DS_Store
+            README.md
